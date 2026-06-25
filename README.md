@@ -1,6 +1,6 @@
 # OVH AI Endpoints Toolkit
 
-A lightweight Python toolkit for **OVHcloud AI Endpoints**. A single
+A lightweight Python toolkit for **[OVHcloud AI Endpoints](https://www.ovhcloud.com/en/public-cloud/ai-endpoints/)**. A single
 OpenAI-compatible client (`ovh_client.py`) covers text, vision and image, and is
 reused by three front-ends:
 
@@ -28,6 +28,7 @@ use-case filters, and a second access route through the HuggingFace router.
 - [Configuration](#configuration)
 - [Project layout](#project-layout)
 - [Notes and limitations](#notes-and-limitations)
+- [References](#references)
 - [License](#license)
 
 ---
@@ -115,9 +116,46 @@ python cli.py login --provider hf   # prompts for the HuggingFace token
 # 3. Web app: sidebar > API tokens > Save
 ```
 
-The OVH access key is created in the OVHcloud Public Cloud console
-(AI Endpoints). The HuggingFace token comes from huggingface.co > Settings >
-Access Tokens. The `.env` file is git-ignored and never committed.
+### Creating an OVHcloud token
+
+Follow the official guide:
+[AI Endpoints - Getting started](https://help.ovhcloud.com/csm/en-public-cloud-ai-endpoints-getting-started?id=kb_article_view&sysparm_article=KB0065401).
+Steps:
+
+1. Log in to the [OVHcloud Control Panel](https://www.ovh.com/manager/) and open
+   the **Public Cloud** section.
+2. Select an existing Public Cloud project, or create one (new projects get
+   US$200 of free credit).
+3. In the left menu, under **AI & Machine Learning**, open **AI Endpoints**.
+4. Go to the **API keys** tab and click **Create a new API key**.
+5. Give it a name (optionally scope it to specific models), confirm, and **copy
+   the key** - it is shown only once.
+6. Save it with `python cli.py login`, or paste it in the app sidebar, or export
+   `OVH_AI_ENDPOINTS_ACCESS_TOKEN`.
+
+Without a key you can still call the API anonymously, but limited to 2 requests
+per minute. A key raises that to 400 requests per minute.
+
+### Creating a HuggingFace token
+
+Follow the
+[Inference Providers / OVHcloud guide](https://huggingface.co/docs/inference-providers/en/providers/ovhcloud).
+Steps:
+
+1. Log in to [huggingface.co](https://huggingface.co/) and open
+   [Settings > Access Tokens](https://huggingface.co/settings/tokens).
+2. Click **Create new token**.
+3. A **Read** token is enough for inference. If you use a fine-grained token,
+   enable the **Make calls to Inference Providers** permission.
+4. Name it, create it, and **copy the token** - shown only once.
+5. Save it with `python cli.py login --provider hf`, or paste it in the app
+   sidebar, or export `HF_TOKEN`.
+
+Billing for the `hf` route goes through your HuggingFace account; check your
+[Inference Providers settings](https://huggingface.co/settings/inference-providers)
+to confirm OVHcloud is available and that billing is configured.
+
+The `.env` file is git-ignored and never committed.
 
 ---
 
@@ -318,6 +356,25 @@ than stopping the whole job.
   (image), `nvr-tts-*` (text-to-speech), `Qwen3Guard-Gen-*` (moderation).
 - **Free credit**: new Public Cloud projects get US$200 of credit, enough to
   test the paid models extensively.
+
+---
+
+## References
+
+- **[OVHcloud AI Endpoints](https://www.ovhcloud.com/en/public-cloud/ai-endpoints/)**
+  is OVHcloud's serverless inference platform. It exposes a curated catalog of
+  pre-trained models (LLMs, vision, image, speech) behind a simple,
+  OpenAI-compatible API, hosted on OVHcloud's European infrastructure with a
+  focus on data privacy and GDPR compliance. This is the `ovh` route used by
+  default in this toolkit, authenticated with `OVH_AI_ENDPOINTS_ACCESS_TOKEN`.
+
+- **[OVHcloud as a HuggingFace Inference Provider](https://huggingface.co/docs/inference-providers/en/providers/ovhcloud)**
+  documents the alternative `hf` route. Here you call the HuggingFace router
+  (`https://router.huggingface.co/v1`) with a HuggingFace token, and HuggingFace
+  dispatches the request to OVHcloud as the backend compute provider (selected by
+  the `:ovhcloud` model suffix). Authentication and billing go through your
+  HuggingFace account rather than OVHcloud. This route covers chat (LLM) and
+  vision (VLM); image generation stays on the direct `ovh` route.
 
 ---
 
