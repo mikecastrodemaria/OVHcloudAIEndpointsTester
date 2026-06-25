@@ -1,0 +1,47 @@
+# Secrets (never commit tokens / credentials)
+.env
+.env.*
+!.env.example
+*.env
+.ovh-ai-endpoints.env
+*.key
+*.pem
+secrets.*
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local databases and batch outputs
+*.db
+*.db-journal
+*.db-wal
+*.sqlite
+*.sqlite3
+batch_output.csv
+
+# Generated media (test outputs)
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+# ...but keep the README screenshots
+!assets/
+!assets/**
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+.write_test
+newfile_test.py
