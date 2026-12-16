@@ -22,6 +22,7 @@ use-case filters, and a second access route through the HuggingFace router.
 - [Authentication (tokens)](#authentication-tokens)
 - [Command-line interface](#command-line-interface)
 - [Web app](#web-app)
+- [Launch coding apps on OVH models](#launch-coding-apps-on-ovh-models)
 - [Ollama-compatible server](#ollama-compatible-server)
 - [Usage tracking and cost](#usage-tracking-and-cost)
 - [Batch processing](#batch-processing)
@@ -59,6 +60,8 @@ use-case filters, and a second access route through the HuggingFace router.
 - **CSV batch** processing from the CLI and the web app.
 - **Ollama API compatibility** so existing tools pointed at `localhost:11434`
   work unchanged.
+- **One-command launcher** for Claude Code, Codex, OpenCode and the other apps
+  supported by `ollama launch`, running on OVH models.
 - **Token storage** in a local `.env` (git-ignored), set from the CLI or the app.
 
 ---
@@ -133,8 +136,8 @@ Steps:
 6. Save it with `python cli.py login`, or paste it in the app sidebar, or export
    `OVH_AI_ENDPOINTS_ACCESS_TOKEN`.
 
-Without a key you can still call the API anonymously, but limited to 2 requests
-per minute. A key raises that to 400 requests per minute.
+A key allows 400 requests per minute. Without one, OVH now blocks you after very
+few requests.
 
 ### Creating a HuggingFace token
 
@@ -266,6 +269,52 @@ The app opens in the browser. Layout:
 
 ---
 
+## Launch coding apps on OVH models
+
+`ollama launch` starts coding apps (Claude Code, Codex, OpenCode...) on Ollama
+models. `launch.bat` / `launch.sh` do the same with OVH models.
+
+You need [Ollama](https://ollama.com/download), Python 3.9+ and an OVH key. There
+is nothing to install: this part only uses the Python standard library.
+
+```bash
+launch.bat                                    # Windows: pick an app and a model
+./launch.sh                                   # macOS / Linux
+launch.bat claude                             # pick a model for Claude Code
+launch.bat claude --model ovh/gpt-oss-120b    # start directly
+launch.bat codex --model ovh/gpt-oss-120b -- --sandbox workspace-write
+```
+
+The app opens in the current folder, so run the script from your project. The
+first run asks for your OVH key and saves it in `.env`.
+
+How it works:
+
+```text
+app -> private Ollama -> ovh_bridge.py -> OVH AI Endpoints
+```
+
+The private Ollama only lives for the session. Your own Ollama and its models are
+not changed. Only chat models with at least 64k tokens of context are listed (see
+`MIN_CONTEXT` in `ovh_bridge.py`).
+
+Some apps save the Ollama address in their own settings, and it changes at each
+launch. Start them with the script every time, or undo it with
+`ollama launch <app> --restore`.
+
+### Use your own Ollama instead
+
+To see the `ovh/*` models next to your local ones, start Ollama with
+`OLLAMA_REMOTES=ollama.com,127.0.0.1` in its environment, then:
+
+```bash
+python ovh_bridge.py register      # add the models (once)
+python ovh_bridge.py serve         # keep running while you use them
+python ovh_bridge.py unregister    # remove the models
+```
+
+---
+
 ## Ollama-compatible server
 
 Run a local server that speaks the Ollama API on port 11434, backed by OVH. Any
@@ -280,7 +329,8 @@ python ollama_server.py --port 11500    # custom port
 
 Endpoints: `GET /`, `GET /api/version`, `GET /api/tags`, `POST /api/chat`,
 `POST /api/generate`. This is a text/chat proxy; image generation stays in the
-CLI and the web app.
+CLI and the web app. It does not support tool calls: for coding apps, use
+[the launcher](#launch-coding-apps-on-ovh-models).
 
 Quick test:
 
@@ -337,15 +387,17 @@ than stopping the whole job.
 | `cli.py` | Command-line interface |
 | `app.py` | Streamlit web app (Image, Chat/Vision, Batch, Usage) |
 | `ollama_server.py` | Ollama-compatible local server (proxy to OVH) |
+| `ovh_bridge.py` | Runs coding apps on OVH models through Ollama |
 | `usage.py` | Local SQLite usage and cost tracking |
 | `requirements.txt` | Python dependencies |
-| `install/start/serve/ovh/setup_git` | Helper scripts in `.sh` and `.bat` |
+| `install/start/serve/launch/ovh/setup_git` | Helper scripts in `.sh` and `.bat` |
 
 ---
 
 ## Notes and limitations
 
-- **Rate limits** (ovh route): 2 requests/min anonymous, 400/min with a token.
+- **Rate limits** (ovh route): 400 requests/min with a token. Anonymous access is
+  nearly closed (a limit of 1 request was returned in December 2026).
 - **Image seed**: tested on both routes; it is sent but **not honored** by OVH
   SDXL (the same seed yields different images). Treat it as best-effort only.
 - **negative_prompt**: only via the dedicated SDXL endpoint (`--raw`, or the
