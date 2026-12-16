@@ -29,6 +29,7 @@ import os
 import shutil
 import signal
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -349,6 +350,11 @@ def require_key() -> None:
         if exc.code in (401, 403):
             sys.exit("OVH rejected this key. Create a new one, then update it in your environment or .env.")
         raise
+    except urllib.error.URLError as exc:
+        if isinstance(exc.reason, ssl.SSLCertVerificationError):
+            sys.exit("This Python has no HTTPS certificates, so the key was not checked or saved.\n"
+                     "See Troubleshooting in README.md.")
+        sys.exit(f"Cannot reach OVH: {exc.reason}")
     if typed:
         save_key(key)
         print(f"Key saved in {PROJECT_ENV}")

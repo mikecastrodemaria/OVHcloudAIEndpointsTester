@@ -307,6 +307,42 @@ Some apps save the Ollama address in their own settings, and it changes at each
 launch. Start them with the script every time, or undo it with
 `ollama launch <app> --restore`.
 
+### Shortcuts: `claude-local` and `codex-local`
+
+```bash
+shortcuts.bat                                 # Windows
+./shortcuts.sh                                # macOS / Linux
+```
+
+This adds two commands that start Claude Code and Codex on `ovh/gpt-oss-120b`. Open
+a new terminal, go to your project and run `claude-local`. Arguments go to the app:
+`claude-local -p "summarize the README"`.
+
+It also adds two icons, in the Start menu on Windows and in Applications on macOS.
+They ask for the project folder first. On macOS, allow the app to control Terminal
+the first time.
+
+| | Windows | macOS / Linux |
+|---|---|---|
+| Change the model | `shortcuts.bat -Model ovh/NAME` | `./shortcuts.sh --model ovh/NAME` |
+| Remove everything | `shortcuts.bat -Uninstall` | `./shortcuts.sh --uninstall` |
+
+The names say "local", but the models run at OVH: your code is sent there and usage
+is billed. If you move this folder, run the script again.
+
+### Troubleshooting
+
+- **"This Python has no HTTPS certificates"**: on macOS with Python from python.org,
+  run `Install Certificates.command` from the Python folder in Applications. On
+  Windows, MSYS2 Python can cause this: install Python from python.org.
+- **"failed to get codex version"**, or Codex does not start: reinstall it with
+  `npm uninstall -g @openai/codex`, then
+  `npm install -g @openai/codex@latest --include=optional`.
+- **"OVH returned an empty answer"**: the request is too long for the model. Use
+  fewer tools or a model with more context.
+- **Codex says hooks need review**: they come from your own Codex setup, not from
+  this project. They stay off until you approve them.
+
 ### Use your own Ollama instead
 
 To see the `ovh/*` models next to your local ones, start Ollama with
@@ -395,6 +431,7 @@ than stopping the whole job.
 | `ovh_bridge.py` | Runs coding apps on OVH models through Ollama |
 | `usage.py` | Local SQLite usage and cost tracking |
 | `requirements.txt` | Python dependencies |
+| `shortcuts` | Adds the `claude-local` and `codex-local` commands and icons (`.sh`, `.bat`, `.ps1`) |
 | `install/start/serve/launch/ovh/setup_git` | Helper scripts in `.sh` and `.bat` |
 
 ---
