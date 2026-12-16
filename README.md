@@ -298,6 +298,11 @@ The private Ollama only lives for the session. Your own Ollama and its models ar
 not changed. Only chat models with at least 64k tokens of context are listed (see
 `MIN_CONTEXT` in `ovh_bridge.py`).
 
+For Codex, the script turns off the ChatGPT connectors (`--disable apps`): they can
+add hundreds of tools, more than most models can hold. This applies when you name
+the app (`launch.bat codex`), not when you pick it in the menu. To keep them, use a
+model with a large context and add `-- --enable apps`.
+
 Some apps save the Ollama address in their own settings, and it changes at each
 launch. Start them with the script every time, or undo it with
 `ollama launch <app> --restore`.
