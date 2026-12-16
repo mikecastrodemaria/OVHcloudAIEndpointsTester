@@ -156,6 +156,7 @@ def ollama_chunks(stream, model: str):
     calls: dict[int, dict] = {}
     usage: dict = {}
     finish = None
+    empty = True
 
     def chunk(message: dict, **extra) -> dict:
         return {"model": model, "created_at": datetime.now(timezone.utc).isoformat(),
@@ -172,6 +173,7 @@ def ollama_chunks(stream, model: str):
         event = json.loads(payload)
         if event.get("error"):
             raise RuntimeError(str(event["error"]))
+        empty = False
         usage = event.get("usage") or usage
         for choice in event.get("choices") or []:
             delta = choice.get("delta") or {}
@@ -189,6 +191,10 @@ def ollama_chunks(stream, model: str):
                 call["name"] = function.get("name") or call["name"]
                 call["args"] += function.get("arguments") or ""
 
+    if empty:
+        # What OVH sends, with a 200 status, when the prompt exceeds the context.
+        raise RuntimeError("OVH returned an empty answer: the request is probably too long "
+                           "for this model. Use fewer tools or a model with more context.")
     if finish is None:
         raise RuntimeError("OVH closed the stream before the answer was complete")
     if calls:
@@ -374,6 +380,18 @@ def start_ollama(ollama: str, url: str, models_dir: str) -> subprocess.Popen:
     sys.exit("Ollama did not start. Try `ollama serve` to see why.")
 
 
+def app_args(args: list[str]) -> list[str]:
+    """Turn off Codex's ChatGPT connectors, unless the user mentions them.
+
+    They can add hundreds of tools to each request, more than most OVH models
+    can hold. `--enable apps` after `--` keeps them.
+    """
+    if args[:1] != ["codex"] or "apps" in args or {"--restore", "--config", "--help", "-h"} & set(args):
+        return args
+    split = args.index("--") if "--" in args else len(args)
+    return [*args[:split], "--", "--disable", "apps", *args[split + 1:]]
+
+
 def launch(args: list[str]) -> int:
     """Run `ollama launch ARGS` against a private Ollama holding the OVH models."""
     ollama = shutil.which("ollama")
@@ -399,7 +417,7 @@ def launch(args: list[str]) -> int:
         register(url, f"http://127.0.0.1:{server.server_port}", verbose=False)
         # From here Ctrl+C belongs to the app, not to this launcher.
         signal.signal(signal.SIGINT, lambda *_: None)
-        return subprocess.call([ollama, "launch", *args], env={**os.environ, "OLLAMA_HOST": url})
+        return subprocess.call([ollama, "launch", *app_args(args)], env={**os.environ, "OLLAMA_HOST": url})
     finally:
         if process:
             process.terminate()
